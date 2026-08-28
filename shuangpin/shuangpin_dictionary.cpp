@@ -201,7 +201,7 @@ vector<ShuangpinDictionary::WordItem> ShuangpinDictionary::generateSeries( //
             candidate_list, quanpin::split_segments(quanpin_segmentation),
             quanpin::make_lattice_db_lookup(quanpin_db_, quanpin_statement_cache_, quanpin::QuerySource::Shuangpin,
                                             lattice_options.span_limit),
-            pinyin_sequence, lattice_options);
+            pinyin_sequence, lattice_options, quanpin::default_libpinyin_ngram());
 
         /* 缓存起来 */
         _cached_buffer_series.insert(effective_cache_key, candidate_list);

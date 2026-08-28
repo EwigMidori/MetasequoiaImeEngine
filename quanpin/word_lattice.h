@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../core/word_item.h"
+#include "libpinyin_ngram.h"
 #include "quanpin_utils.h"
 
 #include <cstdint>
@@ -14,8 +15,9 @@ namespace quanpin
 // Phrase-graph + Viterbi beam search over dictionary spans.
 // Algorithm follows libpinyin PinyinLookup2 (unigram path score as a product of
 // P(word), beam per syllable step) and sunpinyin's lattice columns.
-// Bigram interpolation is omitted until a bigram table exists; the unigram
-// normalizer supplies the usual "fewer tokens win" bias.
+// When a LatticeNgram is supplied, path scores are libpinyin-style
+// λ P(w_i|w_{i-1}) + (1-λ) P(w_i) over phrase strings. Otherwise the unigram
+// normalizer plus length bonus is used.
 //
 // Ranking when merging into an existing candidate list:
 //   1. Exact SQLite full-key hits (CandidateSource::Database / UserDatabase)
@@ -66,10 +68,11 @@ struct WordLatticeOptions
 using WordLatticeLookup = std::function<std::vector<LatticeLexeme>(const Segments &span)>;
 
 std::vector<LatticePath> decode_word_lattice(const Segments &syllables, const WordLatticeLookup &lookup,
-                                             const WordLatticeOptions &options = {});
+                                             const WordLatticeOptions &options = {},
+                                             const LatticeNgram *ngram = nullptr);
 
 void merge_lattice_candidates(std::vector<WordItem> &candidates, const Segments &syllables,
                               const WordLatticeLookup &lookup, const std::string &typed_pinyin,
-                              const WordLatticeOptions &options = {});
+                              const WordLatticeOptions &options = {}, const LatticeNgram *ngram = nullptr);
 
 } // namespace quanpin

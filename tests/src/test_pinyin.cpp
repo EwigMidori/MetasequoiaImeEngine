@@ -574,6 +574,28 @@ void test_word_lattice()
         quanpin::merge_lattice_candidates(candidates, {"g", "k", "t"}, make_table_lattice_lookup(table), "gkt");
         expect(candidates.empty(), "Abbreviated quanpin segments must not produce lattice candidates.");
     }
+
+    {
+        std::unordered_map<std::string, std::vector<LatticeLexeme>> table;
+        table["xing"] = {{"xing", "性", 8000}};
+        table["neng"] = {{"neng", "能", 8000}};
+        table["hen"] = {{"hen", "很", 5000}, {"hen", "狠", 5000}};
+        table["la"] = {{"la", "垃", 4000}};
+        table["ji"] = {{"ji", "圾", 4000}};
+        table["xing'neng"] = {{"xing'neng", "性能", 15000}};
+        table["la'ji"] = {{"la'ji", "垃圾", 14000}};
+        std::unordered_map<std::string, std::int64_t> uni{
+            {"<start>", 100000}, {"性能", 3399}, {"很", 42859}, {"狠", 148}, {"垃圾", 500}, {"性", 100}, {"能", 100}};
+        std::unordered_map<std::string, std::int64_t> bi{
+            {quanpin::bigram_pair_key("性能", "很"), 8}};
+        quanpin::MemoryLatticeNgram ngram(std::move(uni), std::move(bi), 0.6);
+        const auto paths = quanpin::decode_word_lattice({"xing", "neng", "hen", "la", "ji"},
+                                                       make_table_lattice_lookup(table), {}, &ngram);
+        expect(!paths.empty() && paths.front().sentence.find("很垃圾") != std::string::npos &&
+                   paths.front().sentence.find("狠垃圾") == std::string::npos,
+               fmt::format("libpinyin bigram should prefer 性能很垃圾, got '{}'",
+                           paths.empty() ? "" : paths.front().sentence));
+    }
 }
 
 int main(int argc, char *argv[])

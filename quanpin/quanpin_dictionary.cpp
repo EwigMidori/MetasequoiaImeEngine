@@ -243,7 +243,8 @@ std::vector<WordItem> QuanpinDictionary::query_series(const std::string &raw_inp
             result, segments,
             quanpin::make_lattice_db_lookup(db_, statement_cache_, quanpin::QuerySource::Quanpin,
                                             lattice_options.span_limit),
-            segmentation.empty() ? raw_input : segmentation, lattice_options);
+            segmentation.empty() ? raw_input : segmentation, lattice_options,
+            quanpin::default_libpinyin_ngram());
     }
 
     if (result.size() < kSparsePinyinFallbackThreshold)
