@@ -146,7 +146,7 @@ bool covers_all_syllables(const WordItem &item, size_t n_syllables)
 } // namespace
 
 std::vector<LatticePath> decode_word_lattice(const Segments &syllables, const WordLatticeLookup &lookup,
-                                             const WordLatticeOptions &options)
+                                             const WordLatticeOptions &options, const LatticeNgram *ngram)
 {
     if (syllables.empty() || !lookup)
         return {};
@@ -167,7 +167,10 @@ std::vector<LatticePath> decode_word_lattice(const Segments &syllables, const Wo
             for (const auto &edge : graph[pos])
             {
                 Hyp next;
-                next.score = hyp.score + edge.log_prob;
+                if (ngram)
+                    next.score = hyp.score + ngram->interpolated_logp(hyp.word, edge.word);
+                else
+                    next.score = hyp.score + edge.log_prob;
                 next.prev_pos = static_cast<int>(pos);
                 next.prev_idx = hi;
                 next.word = edge.word;
@@ -220,14 +223,14 @@ std::vector<LatticePath> decode_word_lattice(const Segments &syllables, const Wo
 
 void merge_lattice_candidates(std::vector<WordItem> &candidates, const Segments &syllables,
                               const WordLatticeLookup &lookup, const std::string &typed_pinyin,
-                              const WordLatticeOptions &options)
+                              const WordLatticeOptions &options, const LatticeNgram *ngram)
 {
     if (!lookup || syllables.size() < 3)
         return;
     if (!has_only_complete_pinyin_segments(syllables))
         return;
 
-    const auto paths = decode_word_lattice(syllables, lookup, options);
+    const auto paths = decode_word_lattice(syllables, lookup, options, ngram);
     if (paths.empty())
         return;
 
